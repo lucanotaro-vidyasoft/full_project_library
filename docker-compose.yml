@@ -8,16 +8,35 @@ services:
     ports:
       - "5432:5432"
 
+  localstack:
+    container_name: aws_local_infra
+    image: localstack/localstack:latest
+    ports:
+      - "4566:4566"
+    environment:
+      - SERVICES=sns,sqs
+    volumes:
+      - "./init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh"
+
   web:
     build: .
     volumes:
-      - .:/full_project_library
+      - .:/code
     ports:
       - "8000:8000"
     depends_on:
       - db
+      - localstack
     environment:
       DATABASE_URL: postgresql://user:password@db:5432/library_db
+
+      AWS_ENDPOINT_URL: http://localstack:4566
+      AWS_REGION: us-east-1
+      AWS_ACCESS_KEY_ID: test
+      AWS_SECRET_ACCESS_KEY: test
+      SNS_TOPIC_ARN: arn:aws:sns:us-east-1:000000000000:library-events
+      SQS_QUEUE_URL: http://localstack:4566/000000000000/email-queue
+
       SMTP_HOST: sandbox.smtp.mailtrap.io
       SMTP_PORT: 2525
       SMTP_USER: "44ad57fa6a3a89"
